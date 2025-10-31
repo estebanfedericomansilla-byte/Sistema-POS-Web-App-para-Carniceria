@@ -1,0 +1,815 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Calculadora de Precios - Carnicería</title>
+  <style>
+    * { box-sizing: border-box; }
+    html, body { margin: 0; padding: 0; height: 100%; width: 100%; }
+    
+    body {
+      font-family: 'Segoe UI', Arial, Helvetica, sans-serif;
+      background-color: #f5f5f5;
+      color: #333;
+      overflow: hidden;
+    }
+
+    .app-container {
+      display: flex;
+      height: 100vh;
+      width: 100%;
+      gap: 0;
+    }
+
+    .resizable-panel {
+      display: flex;
+      flex-direction: column;
+      background: white;
+      border-right: 1px solid #ddd;
+      overflow: hidden;
+      position: relative;
+      min-width: 250px;
+    }
+
+    .resizable-panel:last-child {
+      border-right: none;
+    }
+
+    .panel-header {
+      background-color: #C0392B;
+      color: white;
+      padding: 12px 16px;
+      font-weight: 600;
+      font-size: 14px;
+      border-bottom: 1px solid #a93226;
+      flex-shrink: 0;
+    }
+
+    .panel-content {
+      flex: 1;
+      overflow-y: auto;
+      padding: 12px;
+    }
+
+    .resize-handle {
+      position: absolute;
+      right: 0;
+      top: 0;
+      width: 4px;
+      height: 100%;
+      cursor: col-resize;
+      background-color: transparent;
+      transition: background-color 0.2s;
+      z-index: 100;
+    }
+
+    .resize-handle:hover {
+      background-color: #C0392B;
+    }
+
+    .resize-handle.dragging {
+      background-color: #C0392B;
+    }
+
+    .section {
+      margin-bottom: 16px;
+    }
+
+    .section-title {
+      font-size: 13px;
+      font-weight: 700;
+      color: #C0392B;
+      margin: 0 0 10px 0;
+      border-bottom: 2px solid #C0392B;
+      padding-bottom: 6px;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .form-group {
+      margin-bottom: 10px;
+      display: flex;
+      gap: 6px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+
+    label {
+      font-weight: 600;
+      min-width: 120px;
+      font-size: 13px;
+    }
+
+    input[type="text"],
+    input[type="number"],
+    select {
+      padding: 6px 8px;
+      border: 1px solid #ddd;
+      border-radius: 4px;
+      font-size: 13px;
+      flex: 1;
+      min-width: 80px;
+    }
+
+    input[type="checkbox"] {
+      cursor: pointer;
+      width: 16px;
+      height: 16px;
+    }
+
+    button {
+      padding: 6px 10px;
+      border: none;
+      border-radius: 4px;
+      cursor: pointer;
+      font-size: 12px;
+      font-weight: 600;
+      transition: all 0.2s;
+      white-space: nowrap;
+    }
+
+    .btn-primary {
+      background-color: #C0392B;
+      color: white;
+    }
+
+    .btn-primary:hover {
+      background-color: #a93226;
+    }
+
+    .btn-secondary {
+      background-color: #95a5a6;
+      color: white;
+    }
+
+    .btn-secondary:hover {
+      background-color: #7f8c8d;
+    }
+
+    .btn-success {
+      background-color: #27AE60;
+      color: white;
+    }
+
+    .btn-success:hover {
+      background-color: #229954;
+    }
+
+    .btn-small {
+      padding: 4px 8px;
+      font-size: 11px;
+    }
+
+    .info-box {
+      background-color: #f9f9f9;
+      border-left: 3px solid #C0392B;
+      padding: 8px;
+      margin: 8px 0;
+      border-radius: 3px;
+      font-size: 12px;
+    }
+
+    .price-display {
+      font-size: 16px;
+      font-weight: bold;
+      color: #27AE60;
+      margin: 8px 0;
+      padding: 8px;
+      background: #f0f8f5;
+      border-radius: 4px;
+      text-align: center;
+    }
+
+    .product-buttons {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 6px;
+      margin-bottom: 12px;
+    }
+
+    .product-btn {
+      background-color: #C0392B;
+      color: white;
+      padding: 8px;
+      border: none;
+      border-radius: 4px;
+      cursor: pointer;
+      font-size: 11px;
+      font-weight: 600;
+      text-align: center;
+      transition: all 0.2s;
+      line-height: 1.3;
+    }
+
+    .product-btn:hover {
+      background-color: #a93226;
+      transform: translateY(-1px);
+      box-shadow: 0 2px 4px rgba(0,0,0,0.2);
+    }
+
+    .products-list {
+      max-height: 200px;
+      overflow-y: auto;
+      border: 1px solid #ddd;
+      border-radius: 4px;
+      background: #fafafa;
+    }
+
+    .prod-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 8px;
+      border-bottom: 1px solid #eee;
+      font-size: 12px;
+    }
+
+    .prod-item:last-child {
+      border-bottom: none;
+    }
+
+    .prod-info {
+      flex: 1;
+    }
+
+    .prod-name {
+      font-weight: 600;
+      margin-bottom: 2px;
+      font-size: 12px;
+    }
+
+    .prod-details {
+      font-size: 11px;
+      color: #666;
+    }
+
+    .cart-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 8px;
+      background: white;
+      border-bottom: 1px solid #ddd;
+      font-size: 12px;
+      border-radius: 3px;
+      margin-bottom: 4px;
+    }
+
+    .cart-item-info {
+      flex: 1;
+    }
+
+    .cart-item-price {
+      font-weight: 600;
+      color: #27AE60;
+      margin-right: 6px;
+    }
+
+    .cart-total {
+      font-size: 16px;
+      font-weight: bold;
+      color: #27AE60;
+      padding: 10px;
+      background: white;
+      border-radius: 4px;
+      margin: 10px 0;
+      text-align: center;
+      border: 2px solid #27AE60;
+    }
+
+    .manual-inputs {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .manual-row {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .manual-row input {
+      flex: 1;
+      min-width: 70px;
+    }
+
+    small {
+      color: #666;
+      font-size: 11px;
+    }
+
+    .row {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+      margin: 8px 0;
+      flex-wrap: wrap;
+    }
+
+    .card {
+      border: 1px solid #ddd;
+      padding: 10px;
+      border-radius: 4px;
+      margin: 8px 0;
+      background: #fafafa;
+    }
+
+    h3 {
+      margin: 0 0 8px 0;
+      font-size: 13px;
+      color: #C0392B;
+    }
+
+    pre {
+      font-size: 11px;
+      max-height: 150px;
+      overflow-y: auto;
+      background: #f5f5f5;
+      padding: 8px;
+      border-radius: 4px;
+      margin: 0;
+    }
+  </style>
+</head>
+<body>
+  <div class="app-container" id="appContainer">
+    <!-- PANEL 1: CALCULADORA -->
+    <div class="resizable-panel" style="flex: 0 0 35%;">
+      <div class="panel-header">Calculadora de Precios</div>
+      <div class="panel-content">
+        <div class="section">
+          <div class="form-group">
+            <label for="productoSelect">Producto:</label>
+            <select id="productoSelect"></select>
+          </div>
+          <div class="form-group">
+            <button class="btn-primary btn-small" id="modoManualBtn">Manual</button>
+          </div>
+
+          <div id="calcArea">
+            <div class="form-group">
+              <label id="labelCantidad">Peso (Kg):</label>
+              <input id="cantidad" type="number" min="0" step="0.01" placeholder="0">
+              <span id="unidadLabel"></span>
+            </div>
+
+            <div class="form-group" id="docenaRow" style="display:none">
+              <input id="ingresarEnDocenas" type="checkbox">
+              <label style="min-width: auto;">Cantidad en docenas</label>
+            </div>
+
+            <div class="info-box">
+              <div id="precioInfo"><small>El precio se toma del producto seleccionado</small></div>
+            </div>
+
+            <div class="price-display">Total: $<span id="total">0</span></div>
+
+            <div class="form-group">
+              <button class="btn-success" id="calcularBtn">Calcular</button>
+              <button class="btn-secondary btn-small" id="guardarVentaBtn">Guardar</button>
+            </div>
+          </div>
+
+          <div id="manualArea" style="display:none">
+            <div class="section-title" style="margin-top: 12px;">Ingreso Manual</div>
+            <div class="manual-inputs">
+              <input id="manualNombre" type="text" placeholder="Descripción">
+              <div class="manual-row">
+                <select id="manualUnidad" style="flex: 1;">
+                  <option value="kg">Kg</option>
+                  <option value="dz">Dz</option>
+                  <option value="unit">Unidad</option>
+                </select>
+                <input id="manualCantidad" type="number" min="0" step="0.01" placeholder="Cantidad" style="flex: 1;">
+              </div>
+              <input id="manualPrecio" type="number" min="0" step="0.01" placeholder="Precio">
+              <button class="btn-success" id="calcularManualBtn">Calcular Manual</button>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="resize-handle"></div>
+    </div>
+
+    <!-- PANEL 2: PUNTO DE VENTA -->
+    <div class="resizable-panel" style="flex: 0 0 35%;">
+      <div class="panel-header">Punto de Venta</div>
+      <div class="panel-content">
+        <div class="section">
+          <div class="section-title">Productos Rápidos</div>
+          <div class="product-buttons" id="productButtonsContainer"></div>
+
+          <div class="section-title">Ingreso Manual</div>
+          <div class="manual-inputs">
+            <input type="text" id="pos-manual-name" placeholder="Nombre del Producto">
+            <div class="manual-row">
+              <input type="number" id="pos-manual-weight" step="0.1" placeholder="Peso (kg)" style="flex: 1;">
+              <input type="number" id="pos-manual-price" step="any" placeholder="Precio Total" style="flex: 1;">
+            </div>
+            <button class="btn-success" onclick="addToCartManual()">Añadir Manual</button>
+          </div>
+        </div>
+      </div>
+      <div class="resize-handle"></div>
+    </div>
+
+    <!-- PANEL 3: CARRITO Y ADMINISTRACIÓN -->
+    <div class="resizable-panel" style="flex: 1;">
+      <div class="panel-header">Carrito / Administración</div>
+      <div class="panel-content">
+        <div class="section">
+          <div class="section-title">Ticket de Venta</div>
+          <div id="cart-items" class="products-list"></div>
+          <div class="cart-total">Total: $<span id="total-amount">0.00</span></div>
+          <button class="btn-success" onclick="checkout()" style="width: 100%; margin-bottom: 6px;">Cobrar</button>
+          <button class="btn-secondary" onclick="clearCart()" style="width: 100%; margin-bottom: 12px;">Vaciar</button>
+        </div>
+
+        <div class="section">
+          <div class="section-title">Administrar Productos</div>
+          <div class="form-group">
+            <input id="prodNombre" type="text" placeholder="Nombre" style="flex: 1;">
+          </div>
+          <div class="form-group">
+            <select id="prodUnidad" style="flex: 1;">
+              <option value="kg">Kg</option>
+              <option value="dz">Dz</option>
+              <option value="unit">Unidad</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <input id="prodPrecio" type="number" min="0" step="0.01" placeholder="Precio" style="flex: 1;">
+          </div>
+          <button class="btn-primary" id="agregarProdBtn" style="width: 100%; margin-bottom: 10px;">Agregar Producto</button>
+
+          <div class="section-title">Lista de Productos</div>
+          <div class="products-list" id="productsList"></div>
+
+          <div class="section-title" style="margin-top: 12px;">Opciones</div>
+          <button class="btn-secondary" id="exportBtn" style="width: 100%; margin-bottom: 4px; font-size: 11px;">Exportar (.json)</button>
+          <button class="btn-secondary" id="importBtn" style="width: 100%; margin-bottom: 4px; font-size: 11px;">Importar (.json)</button>
+          <input id="importFile" type="file" accept="application/json" style="display:none">
+          <button class="btn-secondary" id="resetBtn" style="width: 100%; font-size: 11px;">Restablecer</button>
+        </div>
+
+        <div class="section">
+          <div class="section-title">Última Venta</div>
+          <pre id="ultimaVenta">(ninguna)</pre>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // ===== VARIABLES GLOBALES =====
+    const LS_PRODUCTS = 'productos_vendedores_v1';
+    const LS_LAST_SALE = 'ultima_venta_v1';
+
+    const defaultProducts = [
+      {id:1,name:'Bife Chorizo',unit:'kg',price:2500},
+      {id:2,name:'Carne Picada',unit:'kg',price:1800},
+      {id:3,name:'Milanesas',unit:'kg',price:2100},
+      {id:4,name:'Pollo Entero',unit:'kg',price:1200},
+      {id:5,name:'Asado',unit:'kg',price:2300},
+      {id:6,name:'Chorizos',unit:'dz',price:1500}
+    ];
+
+    let products = [];
+    let currentSale = [];
+
+    // ===== DOM ELEMENTS =====
+    const productoSelect = document.getElementById('productoSelect');
+    const unidadLabel = document.getElementById('unidadLabel');
+    const cantidadInput = document.getElementById('cantidad');
+    const calcularBtn = document.getElementById('calcularBtn');
+    const totalSpan = document.getElementById('total');
+    const precioInfo = document.getElementById('precioInfo');
+    const modoManualBtn = document.getElementById('modoManualBtn');
+    const manualArea = document.getElementById('manualArea');
+    const calcArea = document.getElementById('calcArea');
+    const calcularManualBtn = document.getElementById('calcularManualBtn');
+    const manualCantidad = document.getElementById('manualCantidad');
+    const manualPrecio = document.getElementById('manualPrecio');
+    const manualNombre = document.getElementById('manualNombre');
+    const manualUnidad = document.getElementById('manualUnidad');
+    const agregarProdBtn = document.getElementById('agregarProdBtn');
+    const prodNombre = document.getElementById('prodNombre');
+    const prodUnidad = document.getElementById('prodUnidad');
+    const prodPrecio = document.getElementById('prodPrecio');
+    const productsList = document.getElementById('productsList');
+    const exportBtn = document.getElementById('exportBtn');
+    const importBtn = document.getElementById('importBtn');
+    const importFile = document.getElementById('importFile');
+    const resetBtn = document.getElementById('resetBtn');
+    const guardarVentaBtn = document.getElementById('guardarVentaBtn');
+    const docenaRow = document.getElementById('docenaRow');
+    const ingresarEnDocenas = document.getElementById('ingresarEnDocenas');
+    const cartItemsEl = document.getElementById('cart-items');
+    const totalAmountEl = document.getElementById('total-amount');
+    const productButtonsContainer = document.getElementById('productButtonsContainer');
+    const ultimaVentaPre = document.getElementById('ultimaVenta');
+
+    // ===== FUNCIONES CALCULADORA =====
+    function loadProducts(){
+      try{
+        const raw = localStorage.getItem(LS_PRODUCTS);
+        if(raw){ products = JSON.parse(raw); }
+        else { products = defaultProducts.slice(); saveProducts(); }
+      }catch(e){ console.error('Error cargando products',e); products = defaultProducts.slice(); }
+    }
+
+    function saveProducts(){
+      localStorage.setItem(LS_PRODUCTS, JSON.stringify(products));
+      renderProducts();
+    }
+
+    function loadLastSale(){
+      const raw = localStorage.getItem(LS_LAST_SALE);
+      if(raw){
+        try{ const obj = JSON.parse(raw); ultimaVentaPre.textContent = JSON.stringify(obj,null,2);}catch(e){ultimaVentaPre.textContent = raw}
+      } else {
+        ultimaVentaPre.textContent = '(ninguna)';
+      }
+    }
+
+    function renderProducts(){
+      productoSelect.innerHTML = '';
+      products.forEach(p=>{
+        const opt = document.createElement('option');
+        opt.value = p.id;
+        opt.textContent = `${p.name} ($${p.price}/${p.unit === 'kg' ? 'Kg' : p.unit === 'dz' ? 'Dz' : 'Unidad'})`;
+        productoSelect.appendChild(opt);
+      });
+
+      productsList.innerHTML = '';
+      products.forEach(p=>{
+        const d = document.createElement('div'); d.className='prod-item';
+        const info = document.createElement('div'); info.className='prod-info';
+        info.innerHTML = `<div class="prod-name">${p.name}</div><div class="prod-details">${p.unit} — $${p.price}</div>`;
+        const del = document.createElement('button'); del.className='btn-secondary btn-small'; del.textContent='Eliminar';
+        del.onclick = ()=>{ if(confirm('Eliminar producto?')){ products = products.filter(x=>x.id!==p.id); saveProducts(); } };
+        d.appendChild(info); d.appendChild(del);
+        productsList.appendChild(d);
+      });
+
+      renderProductButtons();
+      updateUIForSelectedProduct();
+    }
+
+    function renderProductButtons(){
+      productButtonsContainer.innerHTML = '';
+      products.forEach(p=>{
+        const btn = document.createElement('button');
+        btn.className = 'product-btn';
+        btn.textContent = `${p.name}\n$${p.price}/${p.unit === 'kg' ? 'Kg' : p.unit === 'dz' ? 'Dz' : 'U'}`;
+        btn.onclick = ()=>{ addToCartFixed(p.name, p.price, p.unit); };
+        productButtonsContainer.appendChild(btn);
+      });
+    }
+
+    function getSelectedProduct(){
+      const id = Number(productoSelect.value);
+      return products.find(p=>p.id===id) || null;
+    }
+
+    function updateUIForSelectedProduct(){
+      const p = getSelectedProduct();
+      if(!p) return;
+      unidadLabel.textContent = p.unit === 'kg' ? 'Kg' : p.unit === 'dz' ? 'Docenas/Unidades' : 'Unidades';
+      precioInfo.innerHTML = `Precio: $${p.price} por ${p.unit === 'kg' ? 'Kg' : p.unit === 'dz' ? 'Dz' : 'Unidad'}`;
+      docenaRow.style.display = p.unit === 'dz' ? 'flex' : 'none';
+      document.getElementById('labelCantidad').textContent = p.unit !== 'kg' ? 'Cantidad:' : 'Peso (Kg):';
+    }
+
+    function calcular(){
+      const p = getSelectedProduct();
+      if(!p) return alert('Seleccione un producto');
+      const qty = Number(cantidadInput.value) || 0;
+      let total = 0;
+      if(p.unit === 'kg') total = qty * p.price;
+      else if(p.unit === 'dz') total = (ingresarEnDocenas.checked ? qty : qty/12) * p.price;
+      else total = qty * p.price;
+      totalSpan.textContent = total.toFixed(2);
+      return total;
+    }
+
+    function calcularManual(){
+      const nombre = manualNombre.value || 'Manual';
+      const unidad = manualUnidad.value;
+      const qty = Number(manualCantidad.value) || 0;
+      const precio = Number(manualPrecio.value) || 0;
+      let total = 0;
+      if(unidad === 'kg') total = qty * precio;
+      else if(unidad === 'dz') total = (qty/12) * precio;
+      else total = qty * precio;
+      totalSpan.textContent = total.toFixed(2);
+      precioInfo.innerHTML = `Manual: ${nombre} — $${precio} por ${unidad}`;
+      return {nombre,unidad,qty,precio,total};
+    }
+
+    // ===== FUNCIONES POS =====
+    function addToCartFixed(name, pricePerKg, unit) {
+      const weight = 1;
+      const subtotal = weight * pricePerKg;
+      currentSale.push({ name, weight, price: pricePerKg, unit, subtotal });
+      updatePOS();
+    }
+
+    function addToCartManual() {
+      const name = document.getElementById('pos-manual-name').value;
+      const weight = parseFloat(document.getElementById('pos-manual-weight').value) || 0;
+      const price = parseFloat(document.getElementById('pos-manual-price').value) || 0;
+
+      if (name && (weight > 0 || price > 0)) {
+        const subtotal = price > 0 ? price : (weight * (price / weight || 0));
+        currentSale.push({ name, weight, price, subtotal });
+        updatePOS();
+        document.getElementById('pos-manual-name').value = '';
+        document.getElementById('pos-manual-weight').value = '';
+        document.getElementById('pos-manual-price').value = '';
+      } else {
+        alert('Ingrese nombre y peso/precio válidos.');
+      }
+    }
+
+    function updatePOS() {
+      cartItemsEl.innerHTML = '';
+      let total = 0;
+
+      currentSale.forEach((item, index) => {
+        const itemDiv = document.createElement('div');
+        itemDiv.className = 'cart-item';
+        const info = document.createElement('div');
+        info.className = 'cart-item-info';
+        info.innerHTML = `<strong>${item.name}</strong><br><small>${item.weight.toFixed(2)}${item.unit || 'kg'}</small>`;
+        const priceBtn = document.createElement('div');
+        priceBtn.style.display = 'flex';
+        priceBtn.style.alignItems = 'center';
+        priceBtn.style.gap = '4px';
+        const price = document.createElement('span');
+        price.className = 'cart-item-price';
+        price.textContent = `$${item.subtotal.toFixed(2)}`;
+        const btn = document.createElement('button');
+        btn.className = 'btn-secondary btn-small';
+        btn.textContent = 'X';
+        btn.onclick = ()=>{ removeFromSale(index); };
+        priceBtn.appendChild(price);
+        priceBtn.appendChild(btn);
+        itemDiv.appendChild(info);
+        itemDiv.appendChild(priceBtn);
+        cartItemsEl.appendChild(itemDiv);
+        total += item.subtotal;
+      });
+
+      totalAmountEl.textContent = total.toFixed(2);
+    }
+
+    function removeFromSale(index) {
+      currentSale.splice(index, 1);
+      updatePOS();
+    }
+
+    function checkout() {
+      if (currentSale.length === 0) {
+        alert('No hay items en la venta.');
+        return;
+      }
+      const total = totalAmountEl.textContent;
+      alert('Venta realizada! Total: $' + total + '\nGracias por su compra.');
+      clearCart();
+    }
+
+    function clearCart() {
+      currentSale = [];
+      updatePOS();
+    }
+
+    // ===== EVENTOS CALCULADORA =====
+    productoSelect.addEventListener('change', updateUIForSelectedProduct);
+    calcularBtn.addEventListener('click', ()=>{ calcular(); });
+    modoManualBtn.addEventListener('click', ()=>{
+      const showing = manualArea.style.display === 'block';
+      manualArea.style.display = showing ? 'none' : 'block';
+      calcArea.style.display = showing ? 'block' : 'none';
+    });
+    calcularManualBtn.addEventListener('click', calcularManual);
+
+    agregarProdBtn.addEventListener('click', ()=>{
+      const name = prodNombre.value && prodNombre.value.trim();
+      const unit = prodUnidad.value;
+      const price = Number(prodPrecio.value);
+      if(!name || !price){ alert('Ingrese nombre y precio válidos'); return; }
+      const id = Date.now();
+      products.push({id,name,unit,price});
+      saveProducts();
+      prodNombre.value=''; prodPrecio.value='';
+    });
+
+    exportBtn.addEventListener('click', ()=>{
+      const data = JSON.stringify(products, null, 2);
+      const blob = new Blob([data], {type:'application/json'});
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a'); a.href = url; a.download = 'productos.json'; a.click();
+      URL.revokeObjectURL(url);
+    });
+
+    importBtn.addEventListener('click', ()=> importFile.click());
+    importFile.addEventListener('change', async (e)=>{
+      const f = e.target.files[0];
+      if(!f) return;
+      const text = await f.text();
+      try{
+        const arr = JSON.parse(text);
+        if(!Array.isArray(arr)) throw new Error('JSON debe ser un array de productos');
+        const normalized = arr.map((p, i)=>({
+          id: p.id ?? Date.now()+i,
+          name: p.name ?? ('Producto '+(i+1)),
+          unit: p.unit ?? 'kg',
+          price: Number(p.price) || 0
+        }));
+        if(!confirm('Desea reemplazar la lista actual de productos? Aceptar = reemplazar, Cancelar = agregar al final')){
+          products = products.concat(normalized);
+        } else {
+          products = normalized;
+        }
+        saveProducts();
+        importFile.value='';
+      }catch(err){ alert('Error al importar: '+err.message); }
+    });
+
+    resetBtn.addEventListener('click', ()=>{
+      if(!confirm('Restablecer productos por defecto y eliminar los personalizados?')) return;
+      products = defaultProducts.slice();
+      saveProducts();
+    });
+
+    guardarVentaBtn.addEventListener('click', ()=>{
+      if(manualArea.style.display === 'block'){
+        const res = calcularManual();
+        localStorage.setItem(LS_LAST_SALE, JSON.stringify({type:'manual',data:res,date:new Date().toISOString()}));
+        alert('Venta manual guardada localmente');
+      } else {
+        const p = getSelectedProduct();
+        if(!p) return alert('Seleccione producto');
+        const qty = Number(cantidadInput.value) || 0;
+        const total = calcular();
+        const sale = {type:'producto', product:p, qty, ingresarEnDocenas:ingresarEnDocenas.checked, total, date:new Date().toISOString()};
+        localStorage.setItem(LS_LAST_SALE, JSON.stringify(sale));
+        alert('Venta guardada localmente');
+      }
+    });
+
+    // ===== RESIZE PANELS =====
+    function initResizeHandles() {
+      const container = document.getElementById('appContainer');
+      const panels = container.querySelectorAll('.resizable-panel');
+      const handles = container.querySelectorAll('.resize-handle');
+
+      handles.forEach((handle, index) => {
+        if (index === handles.length - 1) return; // No resize el último panel
+
+        handle.addEventListener('mousedown', (e) => {
+          e.preventDefault();
+          const currentPanel = panels[index];
+          const nextPanel = panels[index + 1];
+          const startX = e.clientX;
+          const startWidth = currentPanel.offsetWidth;
+          const startNextWidth = nextPanel.offsetWidth;
+
+          handle.classList.add('dragging');
+
+          const onMouseMove = (moveEvent) => {
+            const diff = moveEvent.clientX - startX;
+            const newWidth = startWidth + diff;
+            const newNextWidth = startNextWidth - diff;
+
+            if (newWidth > 250 && newNextWidth > 250) {
+              currentPanel.style.flex = `0 0 ${newWidth}px`;
+              nextPanel.style.flex = `0 0 ${newNextWidth}px`;
+            }
+          };
+
+          const onMouseUp = () => {
+            handle.classList.remove('dragging');
+            document.removeEventListener('mousemove', onMouseMove);
+            document.removeEventListener('mouseup', onMouseUp);
+          };
+
+          document.addEventListener('mousemove', onMouseMove);
+          document.addEventListener('mouseup', onMouseUp);
+        });
+      });
+    }
+
+    // ===== INICIALIZACIÓN =====
+    loadProducts();
+    renderProducts();
+    loadLastSale();
+    if(productoSelect.options.length) productoSelect.selectedIndex = 0;
+    updateUIForSelectedProduct();
+    initResizeHandles();
+  </script>
+</body>
+</html>
